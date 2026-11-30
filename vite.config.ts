@@ -9,6 +9,41 @@ export default defineConfig(() => {
     plugins: [
       react(),
       tailwindcss(),
+      {
+        name: 'serve-google-verification',
+        configureServer(server) {
+          server.middlewares.use((req, res, next) => {
+            const urlPath = (req.url || '').split('?')[0];
+            if (/^\/google[a-zA-Z0-9]+\.html$/.test(urlPath)) {
+              const filePath = path.resolve(__dirname, 'public', urlPath.slice(1));
+              if (fs.existsSync(filePath)) {
+                res.statusCode = 200;
+                res.setHeader('Content-Type', 'text/html; charset=utf-8');
+                res.end(fs.readFileSync(filePath));
+                return;
+              }
+            }
+            next();
+          });
+        },
+        configurePreviewServer(server) {
+          server.middlewares.use((req, res, next) => {
+            const urlPath = (req.url || '').split('?')[0];
+            if (/^\/google[a-zA-Z0-9]+\.html$/.test(urlPath)) {
+              const distFile = path.resolve(__dirname, 'dist', urlPath.slice(1));
+              const pubFile = path.resolve(__dirname, 'public', urlPath.slice(1));
+              const filePath = fs.existsSync(distFile) ? distFile : pubFile;
+              if (fs.existsSync(filePath)) {
+                res.statusCode = 200;
+                res.setHeader('Content-Type', 'text/html; charset=utf-8');
+                res.end(fs.readFileSync(filePath));
+                return;
+              }
+            }
+            next();
+          });
+        },
+      },
       // Copies src/assets into dist/ so root-relative URLs like
       // "/src/assets/images/..." (e.g. generate_image output) still resolve
       // in production builds. Do not remove.
@@ -39,6 +74,10 @@ export default defineConfig(() => {
       hmr: process.env.DISABLE_HMR !== 'true',
       // Disable file watching when DISABLE_HMR is true to save CPU during agent edits.
       watch: process.env.DISABLE_HMR === 'true' ? null : {},
+    },
+    preview: {
+      host: '0.0.0.0',
+      allowedHosts: true as const,
     },
   };
 });
