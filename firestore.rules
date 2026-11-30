@@ -1,0 +1,356 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global Safety Net: Deny everything by default
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Reusable Hardened Primitives ---
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(uid) {
+      return isSignedIn() && request.auth.uid == uid;
+    }
+
+    function isAdmin() {
+      return isVerifiedUser() && (
+        request.auth.token.email == 'mdhassan520890@gmail.com' ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidUsername(u) {
+      return u is string && u.size() >= 2 && u.size() <= 32 && u.matches('^[a-z0-9_\\-]+$');
+    }
+
+    function isValidHttpUrl(u) {
+      return u is string && u.size() >= 8 && u.size() <= 500 && u.matches('^https?://.+');
+    }
+
+    function isValidOptionalUrl(u) {
+      return u is string && u.size() <= 500 && (u == '' || u.matches('^https?://.+'));
+    }
+
+    function isValidMediaUrl(u, maxLen) {
+      return u is string && u.size() <= maxLen && (
+        u == '' ||
+        u.matches('^https?://.+') ||
+        u.matches('^/src/assets/.+') ||
+        u.matches('^/assets/.+') ||
+        u.matches('^data:image/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$')
+      );
+    }
+
+    // --- Validation Blueprints ---
+    function isValidUser(data) {
+      return data.keys().hasAll(['uid', 'email', 'displayName', 'isSuspended', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['uid', 'email', 'displayName', 'isSuspended', 'createdAt', 'updatedAt']) &&
+        isValidId(data.uid) &&
+        data.email is string && data.email.size() >= 3 && data.email.size() <= 254 &&
+        data.displayName is string && data.displayName.size() <= 60 &&
+        data.isSuspended is bool &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidAdmin(data) {
+      return data.keys().hasAll(['uid', 'email', 'createdAt']) &&
+        data.keys().hasOnly(['uid', 'email', 'createdAt']) &&
+        isValidId(data.uid) &&
+        data.email is string && data.email.size() >= 3 && data.email.size() <= 254 &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidUsernameDoc(data) {
+      return data.keys().hasAll(['username', 'ownerId', 'profileId', 'createdAt']) &&
+        data.keys().hasOnly(['username', 'ownerId', 'profileId', 'createdAt']) &&
+        isValidUsername(data.username) &&
+        isValidId(data.ownerId) &&
+        isValidId(data.profileId) &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidGamerProfile(data) {
+      return data.keys().hasAll([
+          'ownerId', 'username', 'displayName', 'country', 'countryCode', 'tagline',
+          'avatarUrl', 'coverUrl', 'bio', 'intro', 'gamingPassion', 'personalInterests',
+          'quote', 'mainGame', 'gamerId', 'gamingUsername', 'experience', 'favouriteGames',
+          'platform', 'achievementsSummary', 'gamingRole', 'isVerified', 'isPublic',
+          'isSuspended', 'profileViews', 'showCreatedDate', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'ownerId', 'username', 'displayName', 'country', 'countryCode', 'tagline',
+          'avatarUrl', 'coverUrl', 'bio', 'intro', 'gamingPassion', 'personalInterests',
+          'quote', 'mainGame', 'gamerId', 'gamingUsername', 'experience', 'favouriteGames',
+          'platform', 'achievementsSummary', 'gamingRole', 'isVerified', 'isPublic',
+          'isSuspended', 'profileViews', 'showCreatedDate', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.ownerId) &&
+        isValidUsername(data.username) &&
+        data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 60 &&
+        data.country is string && data.country.size() <= 60 &&
+        data.countryCode is string && data.countryCode.size() <= 8 &&
+        data.tagline is string && data.tagline.size() <= 140 &&
+        isValidMediaUrl(data.avatarUrl, 250000) &&
+        isValidMediaUrl(data.coverUrl, 350000) &&
+        data.bio is string && data.bio.size() <= 1500 &&
+        data.intro is string && data.intro.size() <= 300 &&
+        data.gamingPassion is string && data.gamingPassion.size() <= 300 &&
+        data.personalInterests is string && data.personalInterests.size() <= 300 &&
+        data.quote is string && data.quote.size() <= 160 &&
+        data.mainGame is string && data.mainGame.size() <= 80 &&
+        data.gamerId is string && data.gamerId.size() <= 60 &&
+        data.gamingUsername is string && data.gamingUsername.size() <= 60 &&
+        data.experience is string && data.experience.size() <= 40 &&
+        data.favouriteGames is string && data.favouriteGames.size() <= 200 &&
+        data.platform is string && data.platform.size() <= 80 &&
+        data.achievementsSummary is string && data.achievementsSummary.size() <= 200 &&
+        data.gamingRole is string && data.gamingRole.size() <= 80 &&
+        data.isVerified is bool &&
+        data.isPublic is bool &&
+        data.isSuspended is bool &&
+        data.profileViews is int && data.profileViews >= 0 &&
+        data.showCreatedDate is bool &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidSocialLink(data) {
+      return data.keys().hasAll(['ownerId', 'profileId', 'platform', 'url', 'isPublic', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['ownerId', 'profileId', 'platform', 'url', 'isPublic', 'createdAt', 'updatedAt']) &&
+        isValidId(data.ownerId) &&
+        isValidId(data.profileId) &&
+        data.platform in ['facebook', 'youtube', 'instagram', 'tiktok', 'discord', 'twitch', 'x', 'whatsapp', 'telegram', 'website'] &&
+        isValidHttpUrl(data.url) &&
+        data.isPublic is bool &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidAchievement(data) {
+      return data.keys().hasAll(['ownerId', 'profileId', 'title', 'badgeType', 'description', 'awardedYear', 'isPublic', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['ownerId', 'profileId', 'title', 'badgeType', 'description', 'awardedYear', 'isPublic', 'createdAt', 'updatedAt']) &&
+        isValidId(data.ownerId) &&
+        isValidId(data.profileId) &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 50 &&
+        data.badgeType in ['top_player', 'pro_gamer', 'on_fire', 'legend', 'champion', 'veteran'] &&
+        data.description is string && data.description.size() <= 200 &&
+        data.awardedYear is string && data.awardedYear.size() <= 12 &&
+        data.isPublic is bool &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidVerificationRequest(data) {
+      return data.keys().hasAll(['ownerId', 'profileId', 'username', 'displayName', 'reason', 'proofLink', 'status', 'adminNote', 'reviewedBy', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['ownerId', 'profileId', 'username', 'displayName', 'reason', 'proofLink', 'status', 'adminNote', 'reviewedBy', 'createdAt', 'updatedAt']) &&
+        isValidId(data.ownerId) &&
+        isValidId(data.profileId) &&
+        isValidUsername(data.username) &&
+        data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 60 &&
+        data.reason is string && data.reason.size() >= 5 && data.reason.size() <= 500 &&
+        isValidOptionalUrl(data.proofLink) &&
+        data.status in ['pending', 'approved', 'rejected'] &&
+        data.adminNote is string && data.adminNote.size() <= 300 &&
+        data.reviewedBy is string && data.reviewedBy.size() <= 128 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    // --- Collection Rules ---
+
+    // Connection check doc
+    match /test/connection {
+      allow get: if isSignedIn();
+    }
+
+    // Private PII User Records
+    match /users/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isValidId(userId) && isVerifiedUser() && isValidUser(incoming()) && (
+        (isOwner(userId) && incoming().uid == request.auth.uid && incoming().isSuspended == false && incoming().createdAt == request.time && incoming().updatedAt == request.time) ||
+        isAdmin()
+      );
+      allow update: if isValidId(userId) && isVerifiedUser() && isValidUser(incoming()) && (
+        isAdmin() ||
+        (isOwner(userId) && incoming().uid == existing().uid && incoming().email == existing().email && incoming().isSuspended == existing().isSuspended && incoming().createdAt == existing().createdAt && incoming().updatedAt == request.time && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'updatedAt']))
+      );
+      allow delete: if isValidId(userId) && isAdmin();
+    }
+
+    // Admin Role Registry
+    match /admins/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin();
+      allow create, update, delete: if isValidId(userId) && isAdmin() && (request.method == 'delete' || isValidAdmin(incoming()));
+    }
+
+    // Unique Username Slug Index (Zero PII)
+    match /usernames/{username} {
+      allow get: if isValidUsername(username);
+      allow list: if false;
+      allow create: if isValidUsername(username) && isVerifiedUser() && isValidUsernameDoc(incoming()) && (
+        (incoming().ownerId == request.auth.uid && incoming().username == username && incoming().createdAt == request.time) ||
+        isAdmin()
+      );
+      allow update: if false;
+      allow delete: if isValidUsername(username) && isVerifiedUser() && (
+        existing().ownerId == request.auth.uid || isAdmin()
+      );
+    }
+
+    // Public Gamer Profiles (Zero PII)
+    match /gamer_profiles/{profileId} {
+      allow get: if isValidId(profileId) && (
+        (existing().isPublic == true && existing().isSuspended == false) ||
+        isOwner(existing().ownerId) ||
+        isAdmin()
+      );
+      allow list: if (resource.data.isPublic == true && resource.data.isSuspended == false) ||
+        (isSignedIn() && resource.data.ownerId == request.auth.uid) ||
+        isAdmin();
+      allow create: if isValidId(profileId) && isVerifiedUser() && isValidGamerProfile(incoming()) && (
+        (
+          incoming().ownerId == request.auth.uid &&
+          profileId == request.auth.uid &&
+          incoming().isVerified == false &&
+          incoming().isSuspended == false &&
+          incoming().profileViews == 0 &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time &&
+          getAfter(/databases/$(database)/documents/usernames/$(incoming().username)).data.ownerId == request.auth.uid
+        ) ||
+        isAdmin()
+      );
+      allow update: if isValidId(profileId) && isVerifiedUser() && isValidGamerProfile(incoming()) && (
+        isAdmin() ||
+        (
+          isOwner(existing().ownerId) &&
+          existing().isSuspended == false &&
+          incoming().ownerId == existing().ownerId &&
+          incoming().isVerified == existing().isVerified &&
+          incoming().isSuspended == existing().isSuspended &&
+          incoming().profileViews == existing().profileViews &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time &&
+          (
+            incoming().username == existing().username ||
+            getAfter(/databases/$(database)/documents/usernames/$(incoming().username)).data.ownerId == request.auth.uid
+          ) &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'username', 'displayName', 'country', 'countryCode', 'tagline',
+            'avatarUrl', 'coverUrl', 'bio', 'intro', 'gamingPassion', 'personalInterests',
+            'quote', 'mainGame', 'gamerId', 'gamingUsername', 'experience', 'favouriteGames',
+            'platform', 'achievementsSummary', 'gamingRole', 'isPublic', 'showCreatedDate', 'updatedAt'
+          ])
+        ) ||
+        (
+          existing().isPublic == true &&
+          existing().isSuspended == false &&
+          incoming().profileViews == existing().profileViews + 1 &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['profileViews'])
+        )
+      );
+      allow delete: if isValidId(profileId) && isVerifiedUser() && (isOwner(existing().ownerId) || isAdmin());
+    }
+
+    // Social Media Links
+    match /social_links/{linkId} {
+      allow get: if isValidId(linkId) && (existing().isPublic == true || isOwner(existing().ownerId) || isAdmin());
+      allow list: if resource.data.isPublic == true || (isSignedIn() && resource.data.ownerId == request.auth.uid) || isAdmin();
+      allow create: if isValidId(linkId) && isVerifiedUser() && isValidSocialLink(incoming()) && (
+        (incoming().ownerId == request.auth.uid && incoming().profileId == request.auth.uid && existsAfter(/databases/$(database)/documents/gamer_profiles/$(incoming().profileId)) && incoming().createdAt == request.time && incoming().updatedAt == request.time) ||
+        isAdmin()
+      );
+      allow update: if isValidId(linkId) && isVerifiedUser() && isValidSocialLink(incoming()) && (
+        isAdmin() ||
+        (
+          isOwner(existing().ownerId) &&
+          incoming().ownerId == existing().ownerId &&
+          incoming().profileId == existing().profileId &&
+          incoming().platform == existing().platform &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['url', 'isPublic', 'updatedAt'])
+        )
+      );
+      allow delete: if isValidId(linkId) && isVerifiedUser() && (isOwner(existing().ownerId) || isAdmin());
+    }
+
+    // Achievements
+    match /achievements/{achievementId} {
+      allow get: if isValidId(achievementId) && (existing().isPublic == true || isOwner(existing().ownerId) || isAdmin());
+      allow list: if resource.data.isPublic == true || (isSignedIn() && resource.data.ownerId == request.auth.uid) || isAdmin();
+      allow create: if isValidId(achievementId) && isVerifiedUser() && isValidAchievement(incoming()) && (
+        (incoming().ownerId == request.auth.uid && incoming().profileId == request.auth.uid && existsAfter(/databases/$(database)/documents/gamer_profiles/$(incoming().profileId)) && incoming().createdAt == request.time && incoming().updatedAt == request.time) ||
+        isAdmin()
+      );
+      allow update: if isValidId(achievementId) && isVerifiedUser() && isValidAchievement(incoming()) && (
+        isAdmin() ||
+        (
+          isOwner(existing().ownerId) &&
+          incoming().ownerId == existing().ownerId &&
+          incoming().profileId == existing().profileId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['title', 'badgeType', 'description', 'awardedYear', 'isPublic', 'updatedAt'])
+        )
+      );
+      allow delete: if isValidId(achievementId) && isVerifiedUser() && (isOwner(existing().ownerId) || isAdmin());
+    }
+
+    // Verification Requests
+    match /verification_requests/{requestId} {
+      allow get: if isValidId(requestId) && (isOwner(existing().ownerId) || isAdmin());
+      allow list: if (isSignedIn() && resource.data.ownerId == request.auth.uid) || isAdmin();
+      allow create: if isValidId(requestId) && isVerifiedUser() && isValidVerificationRequest(incoming()) && (
+        incoming().ownerId == request.auth.uid &&
+        incoming().profileId == request.auth.uid &&
+        requestId == request.auth.uid &&
+        incoming().status == 'pending' &&
+        incoming().adminNote == '' &&
+        incoming().reviewedBy == '' &&
+        existsAfter(/databases/$(database)/documents/gamer_profiles/$(incoming().profileId)) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time
+      );
+      allow update: if isValidId(requestId) && isVerifiedUser() && isValidVerificationRequest(incoming()) && (
+        isAdmin() ||
+        (
+          isOwner(existing().ownerId) &&
+          existing().status == 'rejected' &&
+          incoming().status == 'pending' &&
+          incoming().ownerId == existing().ownerId &&
+          incoming().profileId == existing().profileId &&
+          incoming().adminNote == '' &&
+          incoming().reviewedBy == '' &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['username', 'displayName', 'reason', 'proofLink', 'status', 'adminNote', 'reviewedBy', 'updatedAt'])
+        )
+      );
+      allow delete: if isValidId(requestId) && isVerifiedUser() && (isOwner(existing().ownerId) || isAdmin());
+    }
+  }
+}

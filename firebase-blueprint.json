@@ -1,0 +1,443 @@
+{
+  "entities": {
+    "User": {
+      "title": "User",
+      "description": "Private user account record containing email and suspension state.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 254
+        },
+        "displayName": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "isSuspended": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "email", "displayName", "isSuspended", "createdAt", "updatedAt"]
+    },
+    "Admin": {
+      "title": "Admin",
+      "description": "Admin role assignment document.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 254
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "email", "createdAt"]
+    },
+    "UsernameReservation": {
+      "title": "UsernameReservation",
+      "description": "Unique username slug reservation mapping to a gamer profile.",
+      "type": "object",
+      "properties": {
+        "username": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 32,
+          "pattern": "^[a-z0-9_\\-]+$"
+        },
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "profileId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["username", "ownerId", "profileId", "createdAt"]
+    },
+    "GamerProfile": {
+      "title": "GamerProfile",
+      "description": "Public personal gamer biography and gaming identity profile.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "username": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 32,
+          "pattern": "^[a-z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "country": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "countryCode": {
+          "type": "string",
+          "maxLength": 8
+        },
+        "tagline": {
+          "type": "string",
+          "maxLength": 140
+        },
+        "avatarUrl": {
+          "type": "string",
+          "maxLength": 250000
+        },
+        "coverUrl": {
+          "type": "string",
+          "maxLength": 350000
+        },
+        "bio": {
+          "type": "string",
+          "maxLength": 1500
+        },
+        "intro": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "gamingPassion": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "personalInterests": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "quote": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "mainGame": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "gamerId": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "gamingUsername": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "experience": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "favouriteGames": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "platform": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "achievementsSummary": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "gamingRole": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "isVerified": {
+          "type": "boolean"
+        },
+        "isPublic": {
+          "type": "boolean"
+        },
+        "isSuspended": {
+          "type": "boolean"
+        },
+        "profileViews": {
+          "type": "integer"
+        },
+        "showCreatedDate": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "username",
+        "displayName",
+        "country",
+        "countryCode",
+        "tagline",
+        "avatarUrl",
+        "coverUrl",
+        "bio",
+        "intro",
+        "gamingPassion",
+        "personalInterests",
+        "quote",
+        "mainGame",
+        "gamerId",
+        "gamingUsername",
+        "experience",
+        "favouriteGames",
+        "platform",
+        "achievementsSummary",
+        "gamingRole",
+        "isVerified",
+        "isPublic",
+        "isSuspended",
+        "profileViews",
+        "showCreatedDate",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "SocialLink": {
+      "title": "SocialLink",
+      "description": "External social media profile link attached to a gamer profile.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "profileId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "platform": {
+          "type": "string",
+          "enum": [
+            "facebook",
+            "youtube",
+            "instagram",
+            "tiktok",
+            "discord",
+            "twitch",
+            "x",
+            "whatsapp",
+            "telegram",
+            "website"
+          ],
+          "maxLength": 20
+        },
+        "url": {
+          "type": "string",
+          "maxLength": 500,
+          "pattern": "^https?://.+"
+        },
+        "isPublic": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["ownerId", "profileId", "platform", "url", "isPublic", "createdAt", "updatedAt"]
+    },
+    "Achievement": {
+      "title": "Achievement",
+      "description": "Editable achievement badge belonging to a gamer profile.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "profileId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 50
+        },
+        "badgeType": {
+          "type": "string",
+          "enum": ["top_player", "pro_gamer", "on_fire", "legend", "champion", "veteran"],
+          "maxLength": 24
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "awardedYear": {
+          "type": "string",
+          "maxLength": 12
+        },
+        "isPublic": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "profileId",
+        "title",
+        "badgeType",
+        "description",
+        "awardedYear",
+        "isPublic",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "VerificationRequest": {
+      "title": "VerificationRequest",
+      "description": "User request for admin-approved verified badge.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "profileId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "username": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 32,
+          "pattern": "^[a-z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "reason": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 500
+        },
+        "proofLink": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "status": {
+          "type": "string",
+          "enum": ["pending", "approved", "rejected"],
+          "maxLength": 20
+        },
+        "adminNote": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "reviewedBy": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "profileId",
+        "username",
+        "displayName",
+        "reason",
+        "proofLink",
+        "status",
+        "adminNote",
+        "reviewedBy",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/User" },
+      "description": "Private user account records isolated from public gamer profiles."
+    },
+    "/admins/{userId}": {
+      "schema": { "$ref": "#/entities/Admin" },
+      "description": "Authorized admin UID registry."
+    },
+    "/usernames/{username}": {
+      "schema": { "$ref": "#/entities/UsernameReservation" },
+      "description": "Unique lowercase username slug index pointing to profileId."
+    },
+    "/gamer_profiles/{profileId}": {
+      "schema": { "$ref": "#/entities/GamerProfile" },
+      "description": "Public gamer biography and gaming identity profiles."
+    },
+    "/social_links/{linkId}": {
+      "schema": { "$ref": "#/entities/SocialLink" },
+      "description": "Social media links associated with gamer profiles."
+    },
+    "/achievements/{achievementId}": {
+      "schema": { "$ref": "#/entities/Achievement" },
+      "description": "Editable achievement badges displayed on gamer profiles."
+    },
+    "/verification_requests/{requestId}": {
+      "schema": { "$ref": "#/entities/VerificationRequest" },
+      "description": "Badge verification requests reviewed by admins."
+    }
+  }
+}

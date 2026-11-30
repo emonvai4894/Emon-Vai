@@ -1,0 +1,6 @@
+{
+  "name": "GAMER BIO",
+  "description": "Your Gaming Identity — Personal Gamer Biography and Gaming Identity Profile.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
